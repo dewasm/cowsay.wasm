@@ -34,6 +34,7 @@ SUBMODULES=(
   paulkaefer-cowsay-files/cows
   phmajerus-cowfiles/cows
   mstill3-cowsay-files/cows
+  possatti-pokemonsay/cows
 )
 for entry in "${SUBMODULES[@]}"; do
   if [ ! -d "$ROOT/test/submodules/$entry" ]; then
@@ -651,6 +652,22 @@ cow_refused() { # <name> <line-number> <message> <line>...
     'use utf8;' '$the_cow = <<EOC;' 'é' 'EOC'
   cow_refused utf8-malformed 3 'malformed UTF-8 in cowfile' \
     'use utf8;' '$the_cow = <<EOC;' $'\xff' 'EOC'
+  # binmode STDOUT, ":utf8": the cow prints as UTF-8 even without a character above U+00FF.
+  cow_case binmode-utf8 'binmode STDOUT, ":utf8";' '$the_cow = <<EOC;' '\N{U+2584}' 'EOC'
+  cow_case binmode-utf8-parens "binmode(STDOUT, ':utf8'); # layer" \
+    '$the_cow = <<EOC;' '\xA0' 'EOC'
+  cow_case binmode-and-use-utf8 'use utf8;' 'binmode STDOUT, ":utf8";' \
+    '$the_cow = <<EOC;' 'é' 'EOC'
+  cow_refused binmode-raw-byte 3 'unsupported byte under binmode :utf8' \
+    'binmode STDOUT, ":utf8";' '$the_cow = <<EOC;' 'é' 'EOC'
+  cow_refused binmode-other-handle 1 'unsupported cowfile construct' \
+    'binmode STDIN, ":utf8";' '$the_cow = <<EOC;' 'x' 'EOC'
+  cow_refused binmode-other-layer 1 'unsupported cowfile construct' \
+    'binmode STDOUT, ":raw";' '$the_cow = <<EOC;' 'x' 'EOC'
+  cow_refused binmode-unclosed-paren 1 'unsupported cowfile construct' \
+    'binmode(STDOUT, ":utf8";' '$the_cow = <<EOC;' 'x' 'EOC'
+  cow_refused binmode-extra-paren 1 'unsupported cowfile construct' \
+    'binmode STDOUT, ":utf8");' '$the_cow = <<EOC;' 'x' 'EOC'
   # <<'EOC': no interpolation, and a backslash is text too.
   cow_case literal-heredoc "\$the_cow = <<'EOC';" 'a\\b\$x\n$thoughts @y' 'EOC'
   cow_case literal-heredoc-space "\$the_cow = << 'EOC';" 'x' 'EOC'
@@ -715,6 +732,13 @@ submodule_refused mstill3-cowsay-files griffin 9 'unknown variable in cowfile'
 submodule_refused mstill3-cowsay-files motivational-whale 19 \
   'unsupported text after heredoc terminator'
 submodule_refused mstill3-cowsay-files snail 12 'unescaped @ in cowfile'
+
+# possatti-pokemonsay: img2xterm --cow output, under `binmode STDOUT, ":utf8";`.
+submodule_case possatti-pokemonsay Pikachu
+submodule_case possatti-pokemonsay Vulpix
+submodule_case possatti-pokemonsay "Farfetch'd"
+submodule_case possatti-pokemonsay "Mr. Mime"
+submodule_case possatti-pokemonsay "Nidoran♀"
 
 section usage
 help_fixed t usage-h '' -h

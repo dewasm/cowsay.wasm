@@ -10,3 +10,6 @@
 [submodule "test/submodules/mstill3-cowsay-files"]
 	path = test/submodules/mstill3-cowsay-files
 	url = https://github.com/mstill3/cowsay-files
+[submodule "test/submodules/possatti-pokemonsay"]
+	path = test/submodules/possatti-pokemonsay
+	url = https://github.com/possatti/pokemonsay

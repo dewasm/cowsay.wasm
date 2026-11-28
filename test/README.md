@@ -158,7 +158,8 @@ Once the terminator line closes the heredoc, only comments and blank lines may f
 A `#` comment may end any statement, the heredoc line included.
 A CR before an LF is dropped anywhere in the file, as Perl drops it, so CRLF line ends read as LF.
 
-The statements before it are `use utf8;` and the assignments below, each on one line.
+The statements before it are `use utf8;`, `binmode STDOUT, ":utf8";`, and the assignments below,
+each on one line.
 
 - `$var = "...";` sets a variable of any name but `the_cow`, as converted cowfiles do:
   `$x = "\e[49m  ";` and `$t = "$thoughts ";`.
@@ -179,6 +180,8 @@ A literal `'...'` interpolates nothing, and its only escapes are `\\` and `\'`.
 
 `use utf8;` makes Perl read the rest of the file as UTF-8 characters rather than bytes.
 Malformed UTF-8 is then refused.
+`binmode STDOUT, ":utf8";` (or `binmode(STDOUT, ":utf8");`) makes Perl print the cow as UTF-8
+even without a character above U+00FF.
 
 Inside the heredoc body:
 
@@ -204,7 +207,8 @@ Inside the heredoc body:
 `\u`, `\l`, `\U`, `\L`, `\Q`, `\E` and `\F` are refused, since they change the case of what follows.
 So is `\N{name}`, and a code of 0, of a surrogate, or past U+10FFFF.
 
-Perl prints a cow with a character above U+00FF as UTF-8, and so does this implementation.
+Perl prints a cow with a character above U+00FF, or under `binmode STDOUT, ":utf8";`, as UTF-8,
+and so does this implementation.
 Perl then encodes each raw byte above 0x7F once more, so such a byte in that cow is refused.
-Without that character, Perl prints U+0080 to U+00FF as a lone byte, so that character is refused.
+Otherwise, Perl prints U+0080 to U+00FF as a lone byte, so that character is refused.
 It comes from an escape such as `\xA0`, or from the source under `use utf8;`.
