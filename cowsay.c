@@ -510,14 +510,19 @@ static void enc_merge(Enc *into, const Enc *from) {
 
 static int enc_plain(const Enc *e) { return !e->wide && !e->latin1_line && !e->byte_line; }
 
+// Set by `binmode STDOUT, ":utf8";`: Perl then prints $the_cow as UTF-8 in every case.
+static int stdout_utf8;
+
 /* The parts of Enc that decide the output are never guessed: a cow either prints as Perl
  * prints it, or is refused here.
  */
 static void enc_check(const Enc *e) {
   // Perl would encode each raw byte again as a Latin-1 character.
   if (e->wide && e->byte_line) cow_error(e->byte_line, "unsupported byte beside a wide character");
+  if (stdout_utf8 && e->byte_line) cow_error(e->byte_line, "unsupported byte under binmode :utf8");
   // Perl would print a lone byte, which is no UTF-8.
-  if (!e->wide && e->latin1_line) cow_error(e->latin1_line, "unsupported character U+0080-U+00FF");
+  if (!e->wide && !stdout_utf8 && e->latin1_line)
+    cow_error(e->latin1_line, "unsupported character U+0080-U+00FF");
 }
 
 /* A scalar that a cowfile preamble sets ($extra, $eye1, $x, ...). */
@@ -916,7 +921,8 @@ refuse:
   return 0;
 }
 
-/* Parse one preamble statement: `use utf8;`, `$<name> = ...` or `$<name> .= ...`.
+/* Parse one preamble statement: `use utf8;`, `binmode STDOUT, ":utf8";`,
+ * `$<name> = ...` or `$<name> .= ...`.
  * Returns 1 if recognized.
  */
 static int parse_preamble_stmt(const char *line, int lineno) {
@@ -927,6 +933,27 @@ static int parse_preamble_stmt(const char *line, int lineno) {
     q = skip_ws(q);
     if (!match_lit(&q, ";") || !end_of_stmt(q)) return 0;
     source_utf8 = 1;
+    return 1;
+  }
+  if (match_lit(&p, "binmode")) {
+    const char *q = skip_ws(p);
+    int parens = match_lit(&q, "(");
+    if (!parens && q == p) return 0;
+    q = skip_ws(q);
+    if (!match_lit(&q, "STDOUT")) return 0;
+    q = skip_ws(q);
+    if (!match_lit(&q, ",")) return 0;
+    q = skip_ws(q);
+    Enc enc;
+    char *layer = match_string(&q, &enc, lineno);
+    int ok = layer && strcmp(layer, ":utf8") == 0;
+    free(layer);
+    if (!ok) return 0;
+    q = skip_ws(q);
+    if (parens && !match_lit(&q, ")")) return 0;
+    q = skip_ws(q);
+    if (!match_lit(&q, ";") || !end_of_stmt(q)) return 0;
+    stdout_utf8 = 1;
     return 1;
   }
   if (!match_lit(&p, "$")) return 0;
