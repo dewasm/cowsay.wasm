@@ -47,6 +47,8 @@ $ make cowsay-native          # build host binary
 $ make check                  # run the whole test suite (width + wasm + native + size + docs)
 $ make check-width            # run the test for width computation
 $ make check-wasm             # run the differential test with cowsay.wasm
+$ make cowsay-debug.wasm      # build cowsay.wasm with DWARF debug information
+$ make check-debug            # run the differential test with cowsay-debug.wasm
 $ make check-native           # run the differential test with the host binary
 $ make check-size             # check whether cowsay.wasm is under 100 kB
 $ make check-docs             # check the versions the documents name against their sources

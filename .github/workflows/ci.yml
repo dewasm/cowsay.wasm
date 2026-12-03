@@ -36,10 +36,14 @@ jobs:
         run: make check-size
       - name: Test
         run: make check-wasm
+      - name: Test the debug build
+        run: make check-debug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cowsay.wasm
-          path: cowsay.wasm
+          path: |
+            cowsay.wasm
+            cowsay-debug.wasm
 
   native:
     runs-on: ubuntu-latest

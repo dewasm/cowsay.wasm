@@ -19,7 +19,7 @@ UCD_FILES = $(UCD)/EastAsianWidth.txt $(UCD)/DerivedCoreProperties.txt \
             $(UCD)/GraphemeBreakProperty.txt
 
 .PHONY: all lint update-ucd clean
-.PHONY: check check-width check-wasm check-native check-size check-docs check-third-party-cows
+.PHONY: check check-width check-wasm check-debug check-native check-size check-docs check-third-party-cows
 
 all: cowsay.wasm
 
@@ -29,6 +29,13 @@ cows_embedded.h: tools/embed-cows.pl $(COWS)
 cowsay.wasm: $(WASM_SRC) cows_embedded.h unicode_tables.h width.h
 	$(WASI_SDK_PATH)/bin/clang --target=wasm32-wasip1 $(WASM_CFLAGS) -o $@ $(WASM_SRC)
 	@command -v wasm-opt >/dev/null && { wasm-opt -Oz -o $@.opt $@ && mv $@.opt $@; } || true
+	@ls -l $@
+
+# The same program with DWARF, for tools that map wasm code back to source lines.
+# -O1 keeps the functions apart, and wasm-opt is kept out, since it drops DWARF.
+cowsay-debug.wasm: $(WASM_SRC) cows_embedded.h unicode_tables.h width.h
+	$(WASI_SDK_PATH)/bin/clang --target=wasm32-wasip1 $(CFLAGS) -g -O1 -fdebug-prefix-map=$(CURDIR)=. \
+		--no-wasm-opt -o $@ $(WASM_SRC)
 	@ls -l $@
 
 cowsay-native: $(SRC) cows_embedded.h unicode_tables.h width.h
@@ -44,6 +51,9 @@ check-width: width-test
 
 check-wasm: cowsay.wasm
 	@COWSAY_TEST_MODE=wasm bash test/run.sh
+
+check-debug: cowsay-debug.wasm
+	@COWSAY_TEST_MODE=wasm COWSAY_WASM=cowsay-debug.wasm bash test/run.sh
 
 check-native: cowsay-native
 	@bash test/run.sh
