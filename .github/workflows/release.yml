@@ -25,14 +25,14 @@ jobs:
           version: 2026.12.0
           install_args: wasi-sdk binaryen
       - name: Build
-        run: make cowsay.wasm
+        run: make cowsay.wasm cowsay-debug.wasm
       # A release made on GitHub first pushes its tag too, so it may already exist here.
       - name: Upload release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" --clobber cowsay.wasm
+            gh release upload "$GITHUB_REF_NAME" --clobber cowsay.wasm cowsay-debug.wasm
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes cowsay.wasm
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes cowsay.wasm cowsay-debug.wasm
           fi

@@ -1,4 +1,5 @@
 /cowsay.wasm
+/cowsay-debug.wasm
 /cowsay-native
 /cowthink-native
 /width-test

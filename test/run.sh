@@ -13,6 +13,7 @@
 # Cases marked "pathonly" skip the embedded run, since they read cowfiles outside cows/.
 #
 # COWSAY_TEST_MODE=wasm runs cowsay.wasm under wasmtime instead of cowsay-native.
+# COWSAY_WASM names another wasm build to run in that mode, such as cowsay-debug.wasm.
 #
 # `run.sh --third-party-cows` runs every cowfile of the submodules under test/submodules instead.
 
@@ -50,6 +51,7 @@ submodule_cows() { # <submodule>
   done
 }
 MODE=${COWSAY_TEST_MODE:-native}
+WASM=${COWSAY_WASM:-cowsay.wasm}
 
 # A missing tool or binary stops the suite here, rather than failing every case after.
 missing() { # <message>
@@ -59,7 +61,7 @@ missing() { # <message>
 command -v perl >/dev/null || missing "perl is not on PATH: the reference runs under it"
 if [ "$MODE" = wasm ]; then
   command -v wasmtime >/dev/null || missing "wasmtime is not on PATH: the wasm mode runs under it"
-  [ -f cowsay.wasm ] || missing "cowsay.wasm is missing: run make cowsay.wasm"
+  [ -f "$WASM" ] || missing "$WASM is missing: run make $WASM"
 else
   [ -x cowsay-native ] || missing "cowsay-native is missing: run make cowsay-native"
 fi
@@ -78,8 +80,8 @@ trap 'rm -rf "$TMP"' EXIT
 # A link keeps the reference's own cowfiles in reach: it finds them from its real path.
 ln -s "$REF" "$TMP/cowthink"
 if [ "$MODE" = wasm ]; then
-  cp cowsay.wasm "$TMP/cowsay"
-  cp cowsay.wasm "$TMP/cowthink.wasm"
+  cp "$WASM" "$TMP/cowsay"
+  cp "$WASM" "$TMP/cowthink.wasm"
 else
   cp cowsay-native "$TMP/cowsay"
   cp cowsay-native "$TMP/cowthink-native"
@@ -158,8 +160,8 @@ tick() { # <ok|refused|failed>
 }
 
 if [ "$MODE" = wasm ]; then
-  size=$(wc -c <cowsay.wasm | awk '{printf "%.1f kB", $1 / 1000}')
-  under="cowsay.wasm, $size, under $(wasmtime --version | cut -d' ' -f1-2)"
+  size=$(wc -c <"$WASM" | awk '{printf "%.1f kB", $1 / 1000}')
+  under="$WASM, $size, under $(wasmtime --version | cut -d' ' -f1-2)"
 else
   under="cowsay-native"
 fi
