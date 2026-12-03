@@ -22,6 +22,15 @@ $ echo moo | wasmtime run cowsay.wasm
                 ||     ||
 ```
 
+## Installation
+
+Homebrew installs `cowsay.wasm` as a native executable.
+
+```console
+$ brew install dewasm/tap/cowsay-wasm
+$ cowsay.wasm moo
+```
+
 ## Building
 
 The tests read third-party cowfiles from submodules.
